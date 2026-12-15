@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriGuard SL | T-Joint Two-Gate Bypass (Bluetooth Live)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
+            background-color: #eef5f2;
+            color: #0f172a;
+            margin: 0;
+        }
+        .header-gradient {
+            background: linear-gradient(90deg, #064e3b 0%, #115e59 50%, #0f172a 100%);
+        }
+        .water-level-fill {
+            transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s ease;
+        }
+        @keyframes flowStream {
+            to { stroke-dashoffset: -36; }
+        }
+        .water-flow-line {
+            stroke-dasharray: 12 6;
+            animation: flowStream 0.8s linear infinite;
+        }
+        .water-flow-fast {
+            stroke-dasharray: 14 6;
+            animation: flowStream 0.35s linear infinite;
+        }
+        @keyframes waBannerDrop {
+            0% { transform: translate(-50%, -130%); opacity: 0; }
+            75% { transform: translate(-50%, 6px); opacity: 1; }
+            100% { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .wa-toast-active {
+            animation: waBannerDrop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes urgentPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+            50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+        }
+        .urgent-pulse {
+            animation: urgentPulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#eef5f2] text-slate-900 selection:bg-emerald-600 selection:text-white">
+    <div id="waPushToast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[100] w-[94%] max-w-md bg-white/95 backdrop-blur-md border-2 border-emerald-400 rounded-2xl shadow-2xl p-3.5 cursor-pointer" onclick="handleToastClick()">
+        <div class="flex items-start gap-3">
+            <div class="relative shrink-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-md">
+                    <i data-lucide="sprout" class="w-6 h-6"></i>
+                </div>
+                <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#25D366] border-2 border-white flex items-center justify-center text-white">
+                    <i data-lucide="bell-ring" class="w-2.5 h-2.5"></i>
+                </span>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold text-emerald-700 tracking-wide uppercase flex items-center gap-1">
+                        <span>AgriGuard SL</span>
+                        <span class="text-slate-400">&bull;</span>
+                        <span id="waToastTime" class="text-slate-500 font-semibold lowercase">now</span>
+                    </span>
+                    <button type="button" onclick="event.stopPropagation(); hideWaToast();" class="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <h4 id="waToastTitle" class="text-sm font-extrabold text-slate-900 truncate mt-0.5">&#128680; வெள்ள அபாய எச்சரிக்கை!</h4>
+                <p id="waToastBody" class="text-xs text-slate-600 leading-snug line-clamp-2 mt-0.5">Gate A மூடப்பட்டது &amp; Gate B (Bypass) திறக்கப்பட்டு நீர் வடிகாலுக்குத் திருப்பப்படுகிறது.</p>
+                <div class="mt-2 flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                        <i data-lucide="git-fork" class="w-3 h-3"></i>
+                        <span id="waToastActionText">T-Joint கதவு நிலையைப் பார்க்க</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <header class="header-gradient text-white shadow-lg sticky top-0 z-50 border-b border-emerald-700/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg text-slate-950 shrink-0">
+                    <i data-lucide="sprout" class="w-6 h-6 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">AgriGuard <span class="text-emerald-300">SL</span></span>
+                        <span id="btStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full">
+                            <span id="btDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span id="headerLiveTag">Bluetooth: Disconnected</span>
+                        </span>
+                    </div>
+                    <p id="brandSubtitle" class="text-xs text-emerald-200/90 font-medium">Arduino Nano + HC-06 Bluetooth இரட்டைக் கதவு கட்டுப்பாடு</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center bg-slate-950/60 p-1 rounded-xl border border-emerald-600/40">
+                    <button type="button" onclick="setLanguage('ta')" id="langBtn-ta" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-slate-950 shadow">தமிழ்</button>
+                    <button type="button" onclick="setLanguage('si')" id="langBtn-si" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-emerald-100 hover:text-white">සිංහල</button>
+                    <button type="button" onclick="setLanguage('en')" id="langBtn-en" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-emerald-100 hover:text-white">English</button>
+                </div>
+                <div class="relative">
+                    <button type="button" onclick="toggleNotifDrawer()" id="bellBtn" class="relative p-2.5 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/40 text-white transition cursor-pointer">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="unreadBadge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#25D366] text-slate-950 text-[11px] font-black flex items-center justify-center border-2 border-emerald-950 shadow">1</span>
+                    </button>
+                    <div id="notifDrawer" class="hidden absolute right-0 mt-2.5 w-80 sm:w-96 bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                        <div class="bg-gradient-to-r from-emerald-800 to-teal-800 text-white px-4 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#25D366]"></span>
+                                <h3 id="drawerTitle" class="text-sm font-extrabold">மொபைல் எச்சரிக்கைப் பதிவுகள்</h3>
+                            </div>
+                            <button type="button" onclick="clearNotifications()" id="drawerClearBtn" class="text-xs font-bold text-emerald-200 hover:text-white underline cursor-pointer">அனைத்தையும் அழி</button>
+                        </div>
+                        <div id="notifDrawerList" class="max-h-80 overflow-y-auto divide-y divide-slate-100 bg-[#efeae2]/50 p-2 space-y-2"></div>
+                    </div>
+                </div>
+                <button type="button" onclick="connectBluetoothSerial()" id="btConnectBtn" class="p-2.5 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 border border-sky-400 text-white shadow-md transition cursor-pointer flex items-center gap-2" title="Connect Arduino Nano + HC-06 Bluetooth">
+                    <i data-lucide="bluetooth" class="w-5 h-5"></i>
+                    <span id="btnHardwareLabel" class="text-xs font-extrabold">HC-06 இணை</span>
+                </button>
+            </div>
+        </div>
+    </header>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="bluetooth-connected" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 id="lblBtBarTitle" class="text-sm font-extrabold text-slate-900">Arduino Nano + HC-06 Bluetooth நேரலை இணைப்பு</h2>
+                        <span class="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">9600 Baud</span>
+                        <span id="hwModeTag" class="text-[10px] font-mono font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">Nano Mode: AUTO</span>
+                    </div>
+                    <p id="rawSerialText" class="text-xs text-slate-500 font-mono mt-0.5">Waiting for HC-06 Bluetooth connection... (Demo slider / Simulate Flood works offline too)</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <div class="flex-1 md:flex-none bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl flex items-center justify-between md:justify-start gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="sprout" class="w-4 h-4 text-emerald-700"></i>
+                        <span id="lblSoilTag" class="text-xs font-bold text-slate-600">மண் ஈரப்பதம் (Soil):</span>
+                    </div>
+                    <span id="soilPctText" class="text-sm font-extrabold text-emerald-800">-- %</span>
+                </div>
+                <div id="rainStatusBox" class="flex-1 md:flex-none bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl flex items-center justify-between md:justify-start gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="cloud-rain" class="w-4 h-4 text-sky-600"></i>
+                        <span id="lblRainTag" class="text-xs font-bold text-slate-600">மழை (Rain):</span>
+                    </div>
+                    <span id="rainStatusText" class="text-sm font-extrabold text-slate-800">NO</span>
+                </div>
+            </div>
+        </div>
+        <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 border border-emerald-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shadow-md shrink-0">
+                    <i data-lucide="bell-ring" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 id="pushBannerTitle" class="text-sm sm:text-base font-extrabold text-slate-900">விவசாயி மொபைல் உடனடி எச்சரிக்கை (WhatsApp-Style Push Alert)</h2>
+                        <span id="pushPermBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">அனுமதி தேவை</span>
+                    </div>
+                    <p id="pushBannerDesc" class="text-xs sm:text-sm text-slate-600 mt-0.5">WhatsApp மெசேஜ் வருவது போல் உங்கள் மொபைலில் ஒலி, அதிர்வு மற்றும் எச்சரிக்கை செய்தியைப் பெற இயக்கவும்.</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+                <button type="button" onclick="requestMobileNotificationPermission()" id="enablePushBtn" class="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-700 hover:bg-emerald-600 text-white shadow-sm transition active:scale-95 cursor-pointer">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <span id="lblEnablePushBtn">Enable Mobile Alerts</span>
+                </button>
+                <button type="button" onclick="triggerTestMobileNotification()" class="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white hover:bg-slate-50 text-emerald-800 border border-emerald-300 shadow-sm transition active:scale-95 cursor-pointer">
+                    <i data-lucide="send" class="w-4 h-4 text-[#25D366]"></i>
+                    <span id="lblTestPushBtn">Test Mobile Alert</span>
+                </button>
+            </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="map-pinned" class="w-5 h-5 text-emerald-600"></i>
+                    <h2 id="lblSelectProject" class="text-sm sm:text-base font-extrabold text-slate-900">உங்கள் வயல் / வாய்க்கால் இடத்தைத் தேர்ந்தெடுக்கவும் (Select Field Project):</h2>
+                </div>
+                <span id="lblSingleViewHint" class="text-xs font-semibold text-slate-500">தேர்ந்தெடுக்கப்பட்ட இடத்தின் நேரலைத் தரவுகள் மட்டும் கீழே காட்டப்படும்</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="projectSelectorGrid"></div>
+        </div>
+        <div class="bg-gradient-to-r from-slate-900 to-emerald-950 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-1">
+                    <i data-lucide="radio" class="w-4 h-4 animate-pulse"></i>
+                    <span id="activeProjectSectorTag">களுவாஞ்சிகுடி நீர்ப்பாசனப் பிரிவு &bull; மட்டக்களப்பு</span>
+                </div>
+                <h1 id="activeProjectTitle" class="text-lg sm:text-2xl font-extrabold text-white">Project 01: களுவாஞ்சிகுடி பிரதான வாய்க்கால்</h1>
+                <p id="activeProjectCoordsSub" class="text-xs text-slate-300 mt-0.5 font-mono">GPS: 7.5194° N, 81.7875° E &bull; Node ID: AG-BT-01 &bull; Arduino Nano + HC-06</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="simulateFloodDemo()" id="simulateFloodBtn" class="flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg transition active:scale-95 cursor-pointer">
+                    <i data-lucide="cloud-rain-wind" class="w-5 h-5"></i>
+                    <span id="lblSimulateFlood">வெள்ள ஒத்திகை (Simulate Flood)</span>
+                </button>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div id="waterCard" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm transition-all">
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <span id="lblWaterLevel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">வாய்க்கால் நீர் மட்டம்</span>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="waterPctText" class="text-4xl font-extrabold text-sky-600">42%</span>
+                            <span id="waterCmText" class="text-xs font-bold text-slate-500">(Dist: 25.0 cm)</span>
+                        </div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-600">
+                        <i data-lucide="waves" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                <div class="w-full h-24 bg-slate-100 rounded-xl border border-slate-200 relative overflow-hidden flex items-end mb-3">
+                    <div class="absolute w-full border-t-2 border-dashed border-red-500 z-20 flex justify-end pr-2" style="bottom: 75%;">
+                        <span id="lblDangerThreshold" class="text-[10px] font-extrabold bg-red-600 text-white px-2 py-0.5 rounded -mt-5 shadow">அபாய எல்லை: 75%</span>
+                    </div>
+                    <div id="waterFillBar" class="water-level-fill w-full bg-gradient-to-t from-sky-600 to-sky-400 relative z-10" style="height: 42%;">
+                        <div class="w-full h-1 bg-white/50"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1">
+                        <span id="lblSliderHint">நீர் மட்டத்தை மாற்றிச் சோதிக்கவும்:</span>
+                        <span class="text-sky-700 font-bold">HC-SR04 Ultrasonic (Display)</span>
+                    </div>
+                    <input id="waterSlider" type="range" min="10" max="100" value="42" oninput="updateSelectedProjectWater(this.value)" onchange="updateSelectedProjectWater(this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+                </div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <span id="lblFlowSpeed" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">நீரின் வேகம் &amp; அமுக்கம்</span>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="flowRateText" class="text-4xl font-extrabold text-teal-700">18.5</span>
+                                <span class="text-sm font-bold text-slate-500">L/min</span>
+                            </div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-700">
+                            <i data-lucide="gauge" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 my-3">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            <span id="lblPressure" class="text-xs font-semibold text-slate-500 block">நீர் அமுக்கம்</span>
+                            <span id="pressureText" class="text-base font-extrabold text-slate-900">1.15 Bar</span>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            <span id="lblVelocity" class="text-xs font-semibold text-slate-500 block">பாயும் வேகம்</span>
+                            <span id="velocityText" class="text-base font-extrabold text-slate-900">1.2 m/s</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span id="lblStreamTag" class="font-semibold text-slate-500">நீரோட்ட நிலை:</span>
+                    <span id="flowBadge" class="px-2.5 py-1 rounded-full font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">சாதாரண வேகம்</span>
+                </div>
+            </div>
+            <div id="statusCard" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-all">
+                <div>
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <span id="lblCanalCondition" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">வாய்க்கால் &amp; நீர் திசைதிருப்பல்</span>
+                            <h3 id="canalStatusTitle" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">சாதாரண நீர்ப்பாசனம்</h3>
+                        </div>
+                        <div id="canalStatusIconBox" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700">
+                            <i data-lucide="shield-check" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <p id="canalStatusDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50 border border-slate-200 p-3.5 rounded-xl">Gate A திறந்து வயலுக்கு நீர் பாய்கிறது. Gate B (வடிகால்) மூடியுள்ளதால் நீர் வீணாக வெளியேறவில்லை.</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span id="gateASummaryPill" class="px-2.5 py-1 rounded-full font-extrabold bg-emerald-600 text-white">Gate A (Field): OPEN</span>
+                    <span id="gateBSummaryPill" class="px-2.5 py-1 rounded-full font-extrabold bg-slate-700 text-white">Gate B (Bypass): CLOSED</span>
+                </div>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="git-fork" class="w-5 h-5 text-emerald-600"></i>
+                                <span id="lblGateTitleText">T-Joint இரட்டைக் கதவு கட்டுப்பாடு (Two-Gate Bypass)</span>
+                            </h2>
+                            <p id="lblGateSub" class="text-xs text-slate-500 mt-0.5">Gate A (Pin D2) &amp; Gate B (Pin D3) Servo Motors நேரடிக் கட்டுப்பாடு</p>
+                        </div>
+                        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
+                            <button type="button" onclick="setProjectControlMode('AUTO')" id="btnModeAuto" class="px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-700 text-white shadow-sm">தானியங்கி (Auto)</button>
+                            <button type="button" onclick="setProjectControlMode('MANUAL')" id="btnModeManual" class="px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-600 hover:text-slate-900">கைமுறை (Manual)</button>
+                        </div>
+                    </div>
+                    <div id="modeBanner" class="mt-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-start gap-3">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-emerald-700 shrink-0 mt-0.5"></i>
+                        <p id="modeBannerText" class="text-xs sm:text-sm text-emerald-900 leading-relaxed"><strong>தானியங்கி முறை (Auto Diversion):</strong> Rain அல்லது Soil சென்சாரில் ஈரப்பதம் தெரிந்தால் <strong>Gate A மூடும்</strong> &amp; <strong>Gate B திறந்து</strong> நீரைத் திருப்பி விடும்.</p>
+                    </div>
+                    <div class="my-5 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span id="lblVisualGateHeader" class="text-xs font-extrabold text-slate-700">நேரலை T-Joint நீர் திசைதிருப்பல் வரைபடம்</span>
+                            <span id="diversionFlowBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">வயலுக்கு நீர் செல்கிறது (Normal Irrigation)</span>
+                        </div>
+                        <div class="w-full rounded-xl bg-gradient-to-b from-emerald-50 to-slate-100 border border-slate-300 overflow-hidden p-2">
+                            <svg viewBox="0 0 640 280" class="w-full h-auto max-h-64 block" role="img">
+                                <rect x="435" y="15" width="190" height="150" rx="14" fill="#dcfce7" stroke="#86efac" stroke-width="2" />
+                                <text id="svgFieldLabel" x="530" y="42" text-anchor="middle" fill="#166534" font-size="13" font-weight="800">உங்கள் நெல் வயல்</text>
+                                <text x="530" y="58" text-anchor="middle" fill="#15803d" font-size="10" font-weight="600">Paddy Field Zone</text>
+                                <rect x="195" y="218" width="230" height="52" rx="12" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2" />
+                                <text id="svgDrainLabel" x="310" y="241" text-anchor="middle" fill="#0369a1" font-size="12" font-weight="800">பெரிய வடிகால் / ஆறு (Spillway)</text>
+                                <text x="310" y="257" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="600">Safe Flood Diversion Outlet</text>
+                                <path d="M 20 65 L 430 65 L 430 125 L 340 125 L 340 215 L 280 215 L 280 125 L 20 125 Z" fill="#cbd5e1" stroke="#475569" stroke-width="3" />
+                                <rect x="22" y="70" width="290" height="50" fill="#0284c7" opacity="0.85" />
+                                <line x1="30" y1="95" x2="295" y2="95" stroke="#bae6fd" stroke-width="4" stroke-linecap="round" class="water-flow-line" />
+                                <text id="svgMainCanalLabel" x="120" y="54" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="800">பிரதான வாய்க்கால் (Main Canal)</text>
+                                <g id="svgWaterToField" opacity="1">
+                                    <rect x="312" y="70" width="122" height="50" fill="#0284c7" opacity="0.85" />
+                                    <line x1="315" y1="95" x2="465" y2="95" stroke="#bae6fd" stroke-width="4" stroke-linecap="round" class="water-flow-line" />
+                                    <rect x="455" y="72" width="150" height="78" rx="10" fill="#0ea5e9" opacity="0.45" />
+                                </g>
+                                <g id="svgWaterToDrain" opacity="0.15">
+                                    <rect x="285" y="120" width="50" height="98" fill="#0284c7" opacity="0.9" />
+                                    <line x1="310" y1="115" x2="310" y2="212" stroke="#bae6fd" stroke-width="4" stroke-linecap="round" class="water-flow-fast" />
+                                </g>
+                                <g id="svgGateAGroup">
+                                    <rect x="368" y="55" width="14" height="80" rx="3" fill="#1e293b" />
+                                    <rect id="svgGateAPlate" x="370" y="32" width="10" height="32" rx="2" fill="#10b981" stroke="#ffffff" stroke-width="1.5" />
+                                    <rect x="336" y="14" width="84" height="20" rx="6" fill="#0f172a" />
+                                    <text id="svgGateATag" x="378" y="28" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="800">GATE A: OPEN</text>
+                                </g>
+                                <g id="svgGateBGroup">
+                                    <rect x="270" y="146" width="80" height="14" rx="3" fill="#1e293b" />
+                                    <rect id="svgGateBPlate" x="282" y="148" width="56" height="10" rx="2" fill="#ef4444" stroke="#ffffff" stroke-width="1.5" />
+                                    <rect x="148" y="142" width="114" height="22" rx="6" fill="#0f172a" />
+                                    <text id="svgGateBTag" x="205" y="157" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="800">GATE B: CLOSED</text>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" onclick="manualSetGates('OPEN', 'CLOSED')" id="btnIrrigateMode" disabled class="py-3.5 px-4 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed">
+                            <i data-lucide="sprout" class="w-5 h-5"></i>
+                            <span id="lblBtnIrrigate">வயலுக்கு நீர் திற (Gate A Open / B Close)</span>
+                        </button>
+                        <button type="button" onclick="manualSetGates('CLOSED', 'OPEN')" id="btnDivertMode" disabled class="py-3.5 px-4 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed">
+                            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                            <span id="lblBtnDivert">நீரை வடிகாலுக்குத் திருப்பு (Gate A Close / B Open)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="video" class="w-5 h-5 text-sky-600"></i>
+                            <span id="lblCamHeaderText">ESP32-CAM நேரலைக் காட்சி</span>
+                        </h2>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
+                            LIVE
+                        </span>
+                    </div>
+                    <div class="relative w-full h-56 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900">
+                        <canvas id="camCanvas" width="480" height="260" class="w-full h-full object-cover"></canvas>
+                        <div class="absolute top-2.5 left-3 right-3 flex justify-between items-center text-[11px] font-mono text-white bg-slate-950/75 px-3 py-1 rounded-lg">
+                            <span id="camNodeLabel">ESP32-CAM &bull; AG-BT-01</span>
+                            <span id="camClock">--:--:--</span>
+                        </div>
+                        <div class="absolute bottom-2.5 left-3 right-3 flex flex-wrap justify-between items-center gap-2">
+                            <button type="button" onclick="toggleNightMode()" class="bg-slate-900/85 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-600 flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="moon" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span id="lblIrBtn">இரவுப் பார்வை (IR): OFF</span>
+                            </button>
+                            <button type="button" onclick="captureCamSnapshot()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-lg shadow flex items-center gap-1.5 cursor-pointer active:scale-95">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                <span id="lblSnapBtn">புகைப்படம் எடு</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+                        <span id="lblSnapshotsTitle">எச்சரிக்கை &amp; நேரலை புகைப்படங்கள்:</span>
+                        <span id="snapCounter" class="text-slate-800">1</span>
+                    </div>
+                    <div id="snapGallery" class="grid grid-cols-3 gap-2.5"></div>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-5 h-5 text-emerald-600"></i>
+                        <span id="lblGpsHeaderText">GPS இருப்பிடம் &amp; கள நிலைமை (Field Location)</span>
+                    </h2>
+                    <p id="gpsLocationSubtitle" class="text-xs text-slate-500">களுவாஞ்சிகுடி பிரதான நீர்ப்பாசன வாய்க்கால், மட்டக்களப்பு</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl">
+                        <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+                        <span id="lblSolarTag">Solar: 95%</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                        <i data-lucide="navigation" class="w-4 h-4 text-emerald-600"></i>
+                        <span id="gpsCoordsBadge" class="font-mono">7.5194° N, 81.7875° E</span>
+                    </span>
+                </div>
+            </div>
+            <div class="relative w-full h-64 rounded-2xl overflow-hidden border border-slate-300 bg-emerald-50">
+                <iframe id="gpsMapIframe" title="Field GPS Map" class="w-full h-full border-0" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=81.7675%2C7.5044%2C81.8075%2C7.5344&amp;layer=mapnik&amp;marker=7.5194%2C81.7875"></iframe>
+                <div class="absolute bottom-3 left-3 bg-white/95 backdrop-blur border border-slate-200 px-3.5 py-2 rounded-xl shadow-md flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full bg-emerald-600 animate-ping"></span>
+                    <div>
+                        <span id="mapCardTitle" class="text-xs font-extrabold text-slate-900 block">Project 01: களுவாஞ்சிகுடி</span>
+                        <span class="text-[11px] text-slate-500">NEO-6M GPS Live Tracking &bull; Batticaloa</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-emerald-800/60">
+            <div class="max-w-3xl mb-6">
+                <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full mb-2">
+                    <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+                    <span id="lblSubBadge">AgriGuard Pro சந்தா திட்டம்</span>
+                </span>
+                <h2 id="lblSubTitle" class="text-2xl sm:text-3xl font-extrabold text-white">உங்கள் முழு விவசாய நிலத்தையும் பாதுகாக்க சரியான திட்டத்தைத் தேர்ந்தெடுக்கவும்</h2>
+                <p id="lblSubDesc" class="text-xs sm:text-sm text-emerald-100/80 mt-1.5">சிறிய விவசாயிகளுக்கான இலவசத் திட்டம் முதல், பல வாய்க்கால்கள் மற்றும் நேரடி WhatsApp / SMS எச்சரிக்கை வசதி கொண்ட Pro திட்டம் வரை.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h3 id="planFreeName" class="text-lg font-extrabold text-white">Basic Farmer (இலவசம்)</h3>
+                            <span class="text-xs font-bold bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full border border-emerald-400/30">Free</span>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1">
+                            <span class="text-3xl font-extrabold text-white">LKR 0</span>
+                            <span class="text-xs text-emerald-200">/ month</span>
+                        </div>
+                        <ul class="mt-5 space-y-2.5 text-xs sm:text-sm text-emerald-100">
+                            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>1 T-Joint Canal Node (Gate A &amp; Gate B)</span></li>
+                            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>Real-time Water Level &amp; Auto Bypass Control</span></li>
+                            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>Mobile Browser Push Notifications</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="selectSubscriptionPlan('Basic Free')" id="btnPlanFree" class="mt-6 w-full py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white border border-white/20 transition cursor-pointer">தற்போதைய திட்டம் (Active)</button>
+                </div>
+                <div class="bg-gradient-to-br from-emerald-600 to-teal-700 border-2 border-amber-300 rounded-2xl p-6 flex flex-col justify-between shadow-2xl relative">
+                    <span class="absolute -top-3 right-5 bg-amber-400 text-slate-950 text-[11px] font-black px-3 py-0.5 rounded-full shadow">RECOMMENDED &bull; PRO</span>
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h3 id="planProName" class="text-lg font-extrabold text-white">AgriGuard Pro (வணிக &amp; பண்ணைத் திட்டம்)</h3>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1">
+                            <span class="text-3xl font-extrabold text-white">LKR 950</span>
+                            <span class="text-xs text-emerald-100">/ month</span>
+                        </div>
+                        <ul class="mt-5 space-y-2.5 text-xs sm:text-sm text-white">
+                            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-amber-300 shrink-0"></i><span>Unlimited Field Projects &amp; Multi-Gate Control</span></li>
+                            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-amber-300 shrink-0"></i><span>Direct WhatsApp Cloud API &amp; SMS Gateway Alerts</span></li>
+                            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-amber-300 shrink-0"></i><span>AI Rainfall &amp; Flood Surge Forecasting</span></li>
+                            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-amber-300 shrink-0"></i><span>30-Day ESP32-CAM Cloud Video Archive</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="selectSubscriptionPlan('AgriGuard Pro')" id="btnPlanPro" class="mt-6 w-full py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg transition active:scale-95 cursor-pointer">AgriGuard Pro-க்கு மேம்படுத்துக</button>
+                </div>
+            </div>
+        </div>
+    </main>
+    <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
+        <span>AgriGuard SL &mdash; AI Horizontal Robotics &bull; Arduino Nano + HC-06 Bluetooth Flood Diversion System</span>
+    </footer>
+    <script>
+        let serialPort = null;
+        let serialWriter = null;
+        let serialReader = null;
+        let serialConnected = false;
+
+        function updateBluetoothConnectionUI(connected) {
+            const header = document.getElementById('headerLiveTag');
+            const badge = document.getElementById('btStatusBadge');
+            const dot = document.getElementById('btDot');
+            const label = document.getElementById('btnHardwareLabel');
+            const button = document.getElementById('btConnectBtn');
+
+            if (connected) {
+                header.textContent = 'Bluetooth: Connected';
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 px-2.5 py-0.5 rounded-full';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                label.textContent = 'இணைக்கப்பட்டது';
+                button.className = 'p-2.5 px-3.5 rounded-xl bg-emerald-600 border border-emerald-400 text-white shadow-md flex items-center gap-2 cursor-pointer';
+            } else {
+                header.textContent = 'Bluetooth: Disconnected';
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold bg-slate-500/20 text-slate-200 border border-slate-400/40 px-2.5 py-0.5 rounded-full';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                label.textContent = 'HC-06 இணை';
+                button.className = 'p-2.5 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 border border-sky-400 text-white shadow-md transition cursor-pointer flex items-center gap-2';
+            }
+        }
+
+        async function connectBluetoothSerial() {
+            if (!('serial' in navigator)) {
+                alert('HC-06 Bluetooth இணைப்பிற்கு Windows-ல் HC-06-ஐ முதலில் Pair செய்து, Google Chrome அல்லது Microsoft Edge-ல் இந்த website-ஐ திறக்கவும். பிறகு HC-06 Bluetooth COM Port-ஐ தேர்வு செய்யவும்.');
+                return;
+            }
+
+            if (serialConnected) {
+                alert('HC-06 ஏற்கனவே இணைக்கப்பட்டுள்ளது.');
+                return;
+            }
+
+            try {
+                // HC-06 is Bluetooth Classic (SPP). The browser connects to its
+                // paired Bluetooth COM port using the Web Serial API.
+                serialPort = await navigator.serial.requestPort();
+                await serialPort.open({ baudRate: 9600 });
+
+                if (!serialPort.readable || !serialPort.writable) {
+                    throw new Error('Selected port is not available for reading and writing.');
+                }
+
+                serialWriter = serialPort.writable.getWriter();
+                serialConnected = true;
+                updateBluetoothConnectionUI(true);
+
+                sendWhatsAppStyleAlert(
+                    '✅ HC-06 Bluetooth இணைக்கப்பட்டது',
+                    'Arduino Nano சென்சார் தரவுகள் இப்போது நேரலையில் காட்டப்படுகின்றன.',
+                    'proj1',
+                    false
+                );
+
+                const activeProj = getActiveProject();
+                await sendBluetoothCommand(activeProj.controlMode);
+
+                readBluetoothDataLoop();
+            } catch (err) {
+                console.error('HC-06 connection error:', err);
+                serialConnected = false;
+
+                if (serialWriter) {
+                    try { serialWriter.releaseLock(); } catch (_) {}
+                    serialWriter = null;
+                }
+
+                if (serialPort) {
+                    try { await serialPort.close(); } catch (_) {}
+                    serialPort = null;
+                }
+
+                updateBluetoothConnectionUI(false);
+                document.getElementById('rawSerialText').textContent =
+                    'HC-06 இணைப்பு தோல்வியடைந்தது. HC-06 Pair செய்யப்பட்ட Bluetooth COM Port-ஐ தேர்வு செய்யவும்; Arduino Serial Monitor மூடப்பட்டிருக்க வேண்டும். Details: ' + err.message;
+            }
+        }
+
+        async function readBluetoothDataLoop() {
+            if (!serialPort || !serialPort.readable) return;
+
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            try {
+                serialReader = serialPort.readable.getReader();
+
+                while (serialConnected) {
+                    const { value, done } = await serialReader.read();
+                    if (done) break;
+
+                    if (value) {
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split(/\r?\n/);
+                        buffer = lines.pop() || '';
+
+                        for (const line of lines) {
+                            if (line.trim()) parseArduinoLine(line.trim());
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('HC-06 read error:', error);
+                document.getElementById('rawSerialText').textContent =
+                    'Bluetooth data வாசிப்பதில் பிழை: ' + error.message;
+            } finally {
+                if (serialReader) {
+                    try { serialReader.releaseLock(); } catch (_) {}
+                    serialReader = null;
+                }
+
+                serialConnected = false;
+
+                if (serialWriter) {
+                    try { serialWriter.releaseLock(); } catch (_) {}
+                    serialWriter = null;
+                }
+
+                if (serialPort) {
+                    try { await serialPort.close(); } catch (_) {}
+                    serialPort = null;
+                }
+
+                updateBluetoothConnectionUI(false);
+            }
+        }
+
+        function parseArduinoLine(line) {
+            if (!line) return;
+            document.getElementById('rawSerialText').textContent = 'Live Nano Data: ' + line;
+
+            const proj = getActiveProject();
+
+            const modeMatch = line.match(/Mode:\s*(AUTO|MANUAL)/i);
+            if (modeMatch) {
+                const nanoMode = modeMatch[1].toUpperCase();
+                document.getElementById('hwModeTag').textContent = 'Nano Mode: ' + nanoMode;
+                proj.controlMode = nanoMode;
+            }
+
+            const distMatch = line.match(/Dist:\s*(-?[\d.]+)/i);
+            if (distMatch) {
+                const distCm = parseFloat(distMatch[1]);
+                document.getElementById('waterCmText').textContent = `(Dist: ${distCm.toFixed(1)} cm)`;
+            }
+
+            const soilMatch = line.match(/Soil:\s*(\d+)/i);
+            if (soilMatch) {
+                document.getElementById('soilPctText').textContent = soilMatch[1] + '%';
+            }
+
+            const rainMatch = line.match(/Rain:\s*(YES|NO)/i);
+            if (rainMatch) {
+                const isRain = rainMatch[1].toUpperCase() === 'YES';
+                const rainEl = document.getElementById('rainStatusText');
+                const rainBox = document.getElementById('rainStatusBox');
+                rainEl.textContent = isRain ? 'YES (மழை)' : 'NO (வறண்டது)';
+                rainBox.className = isRain
+                    ? 'flex-1 md:flex-none bg-sky-100 border border-sky-400 px-3.5 py-2 rounded-xl flex items-center justify-between md:justify-start gap-2'
+                    : 'flex-1 md:flex-none bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl flex items-center justify-between md:justify-start gap-2';
+            }
+
+            const gateAMatch = line.match(/GateA:\s*(OPEN|CLOSE|CLOSED)/i);
+            const gateBMatch = line.match(/GateB:\s*(OPEN|CLOSE|CLOSED)/i);
+            if (gateAMatch) {
+                proj.gateA = gateAMatch[1].toUpperCase() === 'OPEN' ? 'OPEN' : 'CLOSED';
+            }
+            if (gateBMatch) {
+                proj.gateB = gateBMatch[1].toUpperCase() === 'OPEN' ? 'OPEN' : 'CLOSED';
+            }
+
+            renderProjectSelector();
+            syncDashboardToSelectedProject(false);
+        }
+
+        async function sendBluetoothCommand(cmd) {
+            if (serialWriter && serialConnected) {
+                try {
+                    await serialWriter.write(new TextEncoder().encode(cmd + '\n'));
+                } catch (e) {
+                    console.error('HC-06 command write error:', e);
+                    document.getElementById('rawSerialText').textContent =
+                        'Bluetooth command அனுப்ப முடியவில்லை: ' + e.message;
+                }
+            }
+        }
+
+        const projectsData = [
+            {
+                id: 'proj1', nodeCode: 'AG-BT-01', lat: 7.5194, lng: 81.7875,
+                bbox: '81.7675%2C7.5044%2C81.8075%2C7.5344',
+                waterLevel: 42, controlMode: 'AUTO', gateA: 'OPEN', gateB: 'CLOSED', solar: 95,
+                names: { ta: 'Project 01: களுவாஞ்சிகுடி பிரதான வாய்க்கால்', si: 'Project 01: කළුවන්චිකුඩි ප්‍රධාන ඇළ', en: 'Project 01: Kaluwanchikudy Main Canal' },
+                sectors: { ta: 'களுவாஞ்சிகுடி நீர்ப்பாசனப் பிரிவு • மட்டக்களப்பு', si: 'කළුවන්චිකුඩි වාරිමාර්ග කොටස • මඩකලපුව', en: 'Kaluwanchikudy Irrigation Sector • Batticaloa' }
+            },
+            {
+                id: 'proj2', nodeCode: 'AG-BT-02', lat: 7.7845, lng: 81.5982,
+                bbox: '81.5782%2C7.7695%2C81.6182%2C7.7995',
+                waterLevel: 64, controlMode: 'AUTO', gateA: 'OPEN', gateB: 'CLOSED', solar: 89,
+                names: { ta: 'Project 02: செங்கலடி நெல் வயல் பிரிவு B', si: 'Project 02: චෙන්කලඩි කුඹුරු කොටස B', en: 'Project 02: Chenkalady Paddy Sector B' },
+                sectors: { ta: 'செங்கலடி நீர்ப்பாசனப் பிரிவு • மட்டக்களப்பு', si: 'චෙන්කලඩි වාරිමාර්ග කොටස • මඩකලපුව', en: 'Chenkalady Irrigation Sector • Batticaloa' }
+            },
+            {
+                id: 'proj3', nodeCode: 'AG-BT-03', lat: 7.9218, lng: 81.5312,
+                bbox: '81.5112%2C7.9068%2C81.5512%2C7.9368',
+                waterLevel: 28, controlMode: 'MANUAL', gateA: 'OPEN', gateB: 'CLOSED', solar: 98,
+                names: { ta: 'Project 03: வாழைச்சேனை வடக்கு அணைக்கட்டு', si: 'Project 03: වාලච්චේන උතුරු අමුණ', en: 'Project 03: Valaichchenai North Weir' },
+                sectors: { ta: 'வாழைச்சேனை நீர்ப்பாசனப் பிரிவு • மட்டக்களப்பு', si: 'වාලච්චේන වාරිමාර්ග කොටස • මඩකලපුව', en: 'Valaichchenai Irrigation Sector • Batticaloa' }
+            }
+        ];
+
+        const i18n = {
+            ta: {
+                brandSubtitle: 'Arduino Nano + HC-06 Bluetooth இரட்டைக் கதவு கட்டுப்பாடு',
+                drawerTitle: 'மொபைல் எச்சரிக்கைப் பதிவுகள்', drawerClearBtn: 'அனைத்தையும் அழி',
+                pushBannerTitle: 'விவசாயி மொபைல் உடனடி எச்சரிக்கை (WhatsApp-Style Push Alert)',
+                pushBannerDesc: 'WhatsApp மெசேஜ் வருவது போல் உங்கள் மொபைலில் ஒலி, அதிர்வு மற்றும் எச்சரிக்கை செய்தியைப் பெற இயக்கவும்.',
+                permGranted: 'இயக்கப்பட்டுள்ளது (ON)', permNeeded: 'அனுமதி தேவை',
+                lblEnablePushBtn: 'Enable Mobile Alerts', lblTestPushBtn: 'Test Mobile Alert',
+                lblSelectProject: 'உங்கள் வயல் / வாய்க்கால் இடத்தைத் தேர்ந்தெடுக்கவும் (Select Field Project):',
+                lblSingleViewHint: 'தேர்ந்தெடுக்கப்பட்ட இடத்தின் நேரலைத் தரவுகள் மட்டும் கீழே காட்டப்படும்',
+                lblSimulateFlood: 'வெள்ள ஒத்திகை (Simulate Flood)',
+                lblWaterLevel: 'வாய்க்கால் நீர் மட்டம்', lblDangerThreshold: 'அபாய எல்லை: 75%',
+                lblSliderHint: 'நீர் மட்டத்தை மாற்றிச் சோதிக்கவும்:',
+                lblFlowSpeed: 'நீரின் வேகம் & அமுக்கம்', lblPressure: 'நீர் அமுக்கம்', lblVelocity: 'பாயும் வேகம்',
+                lblStreamTag: 'நீரோட்ட நிலை:', flowNormal: 'சாதாரண வேகம்', flowHigh: 'அதிவேக வெள்ளப் பாய்வு!',
+                lblCanalCondition: 'வாய்க்கால் & நீர் திசைதிருப்பல்',
+                statusNormal: 'சாதாரண நீர்ப்பாசனம்',
+                statusNormalDesc: 'Gate A (வயல்) திறந்து வயலுக்கு நீர் பாய்கிறது. Gate B (வடிகால்) மூடியுள்ளதால் நீர் வீணாக வெளியேறவில்லை.',
+                statusWarn: 'எச்சரிக்கை நிலை (Warning)',
+                statusWarnDesc: 'நீர் மட்டம் உயர்ந்து வருகிறது. Rain / Soil ஈரமாகும்போது அல்லது 75% தாண்டும்போது திசைதிருப்பப்படும்.',
+                statusDanger: 'வெள்ளத் திசைதிருப்பல்! (Diverted)',
+                statusDangerDesc: 'அபாயம்! Gate A (வயல்) மூடப்பட்டு, Gate B (வடிகால்) திறக்கப்பட்டுள்ளதால் நீர் பாதுகாப்பாக வெளியேறுகிறது.',
+                lblGateTitle: 'T-Joint இரட்டைக் கதவு கட்டுப்பாடு (Two-Gate Bypass)',
+                lblGateSub: 'Gate A (Pin D2) & Gate B (Pin D3) Servo Motors நேரடிக் கட்டுப்பாடு',
+                btnModeAuto: 'தானியங்கி (Auto)', btnModeManual: 'கைமுறை (Manual)',
+                modeAutoDesc: '<strong>தானியங்கி முறை (Auto):</strong> Rain அல்லது Soil சென்சாரில் ஈரம் உணரப்படும்போது <strong>Gate A மூடும்</strong> &amp; <strong>Gate B திறக்கும்</strong>.',
+                modeManualDesc: '<strong>கைமுறை கட்டுப்பாடு (Manual):</strong> கீழே உள்ள பொத்தான்களை அழுத்தி நீங்களே Gate A &amp; Gate B-ஐக் கட்டுப்படுத்தலாம்.',
+                lblVisualGateHeader: 'நேரலை T-Joint நீர் திசைதிருப்பல் வரைபடம்',
+                diversionNormalBadge: 'வயலுக்கு நீர் செல்கிறது (Normal Irrigation)',
+                diversionFloodBadge: 'நீர் வடிகாலுக்குத் திருப்பப்படுகிறது (Bypass Active!)',
+                svgMainCanalLabel: 'பிரதான வாய்க்கால் (Main Canal)', svgFieldLabel: 'உங்கள் நெல் வயல்', svgDrainLabel: 'பெரிய வடிகால் / ஆறு (Spillway)',
+                lblBtnIrrigate: 'வயலுக்கு நீர் திற (Gate A Open / B Close)', lblBtnDivert: 'நீரை வடிகாலுக்குத் திருப்பு (Gate A Close / B Open)',
+                lblCamHeader: 'ESP32-CAM நேரலைக் காட்சி', irOn: 'இரவுப் பார்வை (IR): ON', irOff: 'இரவுப் பார்வை (IR): OFF',
+                lblSnapBtn: 'புகைப்படம் எடு', lblSnapshotsTitle: 'எச்சரிக்கை & நேரலை புகைப்படங்கள்:',
+                lblGpsHeader: 'GPS இருப்பிடம் & கள நிலைமை (Field Location)',
+                waToastAction: 'T-Joint கதவு நிலையைப் பார்க்க',
+                waFloodTitle: '🚨 வெள்ள அபாயம்! நீர் வடிகாலுக்குத் திருப்பப்பட்டது',
+                waTestTitle: '📲 AgriGuard SL சோதனை எச்சரிக்கை',
+                waDivertTitle: '🛡️ Gate A மூடப்பட்டது & Gate B (Bypass) திறக்கப்பட்டது',
+                waIrrigateTitle: '🌱 Gate A திறக்கப்பட்டு வயலுக்கு நீர் பாய்கிறது',
+                lblSubBadge: 'AgriGuard Pro சந்தா திட்டம்',
+                lblSubTitle: 'உங்கள் முழு விவசாய நிலத்தையும் பாதுகாக்க சரியான திட்டத்தைத் தேர்ந்தெடுக்கவும்',
+                lblSubDesc: 'சிறிய விவசாயிகளுக்கான இலவசத் திட்டம் முதல், பல வாய்க்கால்கள் மற்றும் நேரடி WhatsApp / SMS எச்சரிக்கை வசதி கொண்ட Pro திட்டம் வரை.',
+                planFreeName: 'Basic Farmer (இலவசம்)', planProName: 'AgriGuard Pro (வணிக & பண்ணைத் திட்டம்)',
+                btnPlanFree: 'தற்போதைய திட்டம் (Active)', btnPlanPro: 'AgriGuard Pro-க்கு மேம்படுத்துக',
+                proSelectedToast: 'AgriGuard Pro திட்டம் தேர்ந்தெடுக்கப்பட்டது!'
+            },
+            si: {
+                brandSubtitle: 'Arduino Nano + HC-06 Bluetooth ද්විත්ව දොරටු පාලනය',
+                drawerTitle: 'ජංගම අනතුරු ඇඟවීම් ඉතිහාසය', drawerClearBtn: 'සියල්ල මකන්න',
+                pushBannerTitle: 'ගොවි ජංගම දුරකථන ක්ෂණික අනතුරු ඇඟවීම (WhatsApp-Style Push)',
+                pushBannerDesc: 'WhatsApp පණිවිඩයක් මෙන් ඔබේ දුරකථනයට හඬ, කම්පනය සහ අනතුරු ඇඟවීම ලබා ගැනීමට සක්‍රීය කරන්න.',
+                permGranted: 'සක්‍රීයයි (ON)', permNeeded: 'අවසරය අවශ්‍යයි',
+                lblEnablePushBtn: 'Enable Mobile Alerts', lblTestPushBtn: 'Test Mobile Alert',
+                lblSelectProject: 'ඔබේ කුඹුරු / ඇළ මාර්ග ස්ථානය තෝරන්න:',
+                lblSingleViewHint: 'තෝරාගත් ස්ථානයේ සජීවී දත්ත පමණක් පහතින් පෙන්වනු ලැබේ',
+                lblSimulateFlood: 'ගංවතුර පෙරහුරුව (Simulate Flood)',
+                lblWaterLevel: 'ඇළ මාර්ගයේ ජල මට්ටම', lblDangerThreshold: 'අනතුරුදායක සීමාව: 75%',
+                lblSliderHint: 'ජල මට්ටම වෙනස් කර පරීක්ෂා කරන්න:',
+                lblFlowSpeed: 'ජල වේගය සහ පීඩනය', lblPressure: 'ජල පීඩනය', lblVelocity: 'ගලා යන වේගය',
+                lblStreamTag: 'ජල ප්‍රවාහ තත්ත්වය:', flowNormal: 'සාමාන්‍ය වේගය', flowHigh: 'අධික ගංවතුර වේගය!',
+                lblCanalCondition: 'ඇළ මාර්ගය සහ ජල හැරවීම',
+                statusNormal: 'සාමාන්‍ය වාරිමාර්ගය',
+                statusNormalDesc: 'Gate A විවෘතව කුඹුරට ජලය ගලා යයි. Gate B වසා ඇති බැවින් ජලය අපතේ නොයයි.',
+                statusWarn: 'අවධානයෙන් සිටින්න (Warning)',
+                statusWarnDesc: 'ජල මට්ටම ඉහළ යමින් පවතී.',
+                statusDanger: 'ගංවතුර හරවා යවයි! (Diverted)',
+                statusDangerDesc: 'අවවාදයයි! Gate A වසා Gate B (Bypass) විවෘත කර ඇත.',
+                lblGateTitle: 'T-Joint ද්විත්ව දොරටු පාලනය (Two-Gate Bypass)',
+                lblGateSub: 'Gate A (Pin D2) & Gate B (Pin D3) Servo Motors පාලනය',
+                btnModeAuto: 'ස්වයංක්‍රීය (Auto)', btnModeManual: 'අතින් පාලනය (Manual)',
+                modeAutoDesc: '<strong>ස්වයංක්‍රීය ක්‍රමය:</strong> Rain/Soil තෙතමනය හඳුනාගත් විට Gate A වැසී Gate B විවෘත වේ.',
+                modeManualDesc: '<strong>අතින් පාලනය:</strong> පහත බොත්තම් ඔබා දොරටු පාලනය කරන්න.',
+                lblVisualGateHeader: 'සජීවී T-Joint ජල හැරවුම් සටහන',
+                diversionNormalBadge: 'කුඹුරට ජලය ගලා යයි (Normal Irrigation)',
+                diversionFloodBadge: 'ගංවතුර අතුරු ඇළට හරවා යවයි (Bypass Active!)',
+                svgMainCanalLabel: 'ප්‍රධාන ඇළ (Main Canal)', svgFieldLabel: 'ඔබේ කුඹුර', svgDrainLabel: 'ප්‍රධාන කාණුව / ගඟ (Spillway)',
+                lblBtnIrrigate: 'කුඹුරට ජලය විවෘත කරන්න (Gate A Open / B Close)', lblBtnDivert: 'ගංවතුර පිටතට හරවන්න (Gate A Close / B Open)',
+                lblCamHeader: 'ESP32-CAM සජීවී දර්ශනය', irOn: 'රාත්‍රී දර්ශනය (IR): ON', irOff: 'රාත්‍රී දර්ශනය (IR): OFF',
+                lblSnapBtn: 'ඡායාරූපයක් ගන්න', lblSnapshotsTitle: 'අනතුරු ඇඟවීම් සහ සජීවී ඡායාරූප:',
+                lblGpsHeader: 'GPS පිහිටීම සහ ක්ෂේත්‍ර තත්ත්වය',
+                waToastAction: 'T-Joint දොරටු තත්ත්වය බලන්න',
+                waFloodTitle: '🚨 ගංවතුර අනතුරු ඇඟවීම! ජලය පිටතට හරවන ලදී',
+                waTestTitle: '📲 AgriGuard SL පරීක්ෂණ පණිවිඩය',
+                waDivertTitle: '🛡️ Gate A වසා Gate B (Bypass) විවෘත කර ඇත',
+                waIrrigateTitle: '🌱 Gate A විවෘත කර කුඹුරට ජලය සපයයි',
+                lblSubBadge: 'AgriGuard Pro දායකත්ව සැලැස්ම',
+                lblSubTitle: 'ඔබේ සම්පූර්ණ ගොවිබිම ආරක්ෂා කිරීමට සුදුසුම සැලැස්ම තෝරන්න',
+                lblSubDesc: 'කුඩා ගොවීන් සඳහා නොමිලේ සැලැස්මේ සිට Pro සැලැස්ම දක්වා.',
+                planFreeName: 'Basic Farmer (නොමිලේ)', planProName: 'AgriGuard Pro (වාණිජ සැලැස්ම)',
+                btnPlanFree: 'වත්මන් සැලැස්ම (Active)', btnPlanPro: 'AgriGuard Pro වෙත යාවත්කාලීන කරන්න',
+                proSelectedToast: 'AgriGuard Pro සැලැස්ම තෝරා ගන්නා ලදී!'
+            },
+            en: {
+                brandSubtitle: 'Arduino Nano + HC-06 Bluetooth Two-Gate Flood Control',
+                drawerTitle: 'Mobile Alert Notifications', drawerClearBtn: 'Clear All',
+                pushBannerTitle: 'Farmer Instant Mobile Alert (WhatsApp-Style Push)',
+                pushBannerDesc: 'Enable sound, vibration, and floating mobile alerts whenever flood diversion triggers.',
+                permGranted: 'Enabled (ON)', permNeeded: 'Permission Needed',
+                lblEnablePushBtn: 'Enable Mobile Alerts', lblTestPushBtn: 'Test Mobile Alert',
+                lblSelectProject: 'Select Your Field / Canal Project:',
+                lblSingleViewHint: 'Only the selected project’s live telemetry & T-Joint gates are shown below',
+                lblSimulateFlood: 'Simulate Flood Demo',
+                lblWaterLevel: 'Canal Water Level', lblDangerThreshold: 'Danger Limit: 75%',
+                lblSliderHint: 'Adjust water level sensor to test:',
+                lblFlowSpeed: 'Water Flow Rate & Pressure', lblPressure: 'Water Pressure', lblVelocity: 'Stream Velocity',
+                lblStreamTag: 'Flow Status:', flowNormal: 'Normal Flow', flowHigh: 'Critical Flood Surge!',
+                lblCanalCondition: 'Canal & Diversion Status',
+                statusNormal: 'Normal Irrigation',
+                statusNormalDesc: 'Gate A (Field) is OPEN supplying water to paddy. Gate B (Bypass Drain) is CLOSED.',
+                statusWarn: 'Warning: Rising Water',
+                statusWarnDesc: 'Water level is rising. Diverts automatically when Rain/Soil wet or level reaches 75%.',
+                statusDanger: 'Flood Diverted! (Safe)',
+                statusDangerDesc: 'Danger! Gate A (Field) is CLOSED and Gate B (Spillway) is OPEN.',
+                lblGateTitle: 'T-Joint Two-Gate Bypass Control System',
+                lblGateSub: 'Direct Servo Control: Gate A (Pin D2) & Gate B (Pin D3)',
+                btnModeAuto: 'Automatic Mode', btnModeManual: 'Manual Mode',
+                modeAutoDesc: '<strong>Automatic Mode:</strong> When Rain or Soil detects moisture, <strong>Gate A CLOSES</strong> and <strong>Gate B OPENS</strong>.',
+                modeManualDesc: '<strong>Manual Mode:</strong> Tap the buttons below to manually control Gate A & Gate B.',
+                lblVisualGateHeader: 'Live T-Joint Water Diversion Schematic',
+                diversionNormalBadge: 'Irrigating Paddy Field (Gate A Open)',
+                diversionFloodBadge: 'Diverting Flood to Spillway (Gate B Open!)',
+                svgMainCanalLabel: 'Main Canal Inlet', svgFieldLabel: 'Your Paddy Field', svgDrainLabel: 'Main Spillway / River Drain',
+                lblBtnIrrigate: 'Irrigate Field (Gate A Open / B Close)', lblBtnDivert: 'Divert Flood (Gate A Close / B Open)',
+                lblCamHeader: 'ESP32-CAM Live Feed', irOn: 'IR Night Vision: ON', irOff: 'IR Night Vision: OFF',
+                lblSnapBtn: 'Capture Snapshot', lblSnapshotsTitle: 'Alert & Live Snapshots:',
+                lblGpsHeader: 'GPS Location & Field Telemetry',
+                waToastAction: 'Tap to Inspect T-Joint Gates',
+                waFloodTitle: '🚨 FLOOD ALERT! Water Diverted to Spillway',
+                waTestTitle: '📲 AgriGuard SL Test Notification',
+                waDivertTitle: '🛡️ Gate A Closed & Gate B (Bypass) Opened',
+                waIrrigateTitle: '🌱 Gate A Opened — Normal Field Irrigation',
+                lblSubBadge: 'AgriGuard Pro Subscription',
+                lblSubTitle: 'Choose the right protection plan for your paddy fields',
+                lblSubDesc: 'Start free for a single T-Joint canal node or upgrade to AgriGuard Pro.',
+                planFreeName: 'Basic Farmer (Free)', planProName: 'AgriGuard Pro (Multi-Field & Gateway)',
+                btnPlanFree: 'Current Active Plan', btnPlanPro: 'Upgrade to AgriGuard Pro',
+                proSelectedToast: 'AgriGuard Pro plan selected!'
+            }
+        };
+
+        let appState = {
+            lang: 'ta', selectedProjectId: 'proj1', irMode: false,
+            snapshotCount: 0, unreadCount: 0, notifications: [],
+            toastTimeout: null, simInterval: null
+        };
+
+        function getActiveProject() {
+            return projectsData.find(p => p.id === appState.selectedProjectId) || projectsData[0];
+        }
+
+        function playWhatsAppChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(784, now);
+                osc.frequency.setValueAtTime(1046.5, now + 0.11);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.42);
+            } catch (e) {}
+        }
+
+        function triggerMobileVibration() {
+            if ('vibrate' in navigator) {
+                try { navigator.vibrate([250, 100, 250]); } catch (e) {}
+            }
+        }
+
+        async function requestMobileNotificationPermission() {
+            playWhatsAppChime();
+            triggerMobileVibration();
+            if ('Notification' in window) {
+                try {
+                    const perm = await Notification.requestPermission();
+                    updatePermissionBadge();
+                    if (perm === 'granted') triggerTestMobileNotification();
+                } catch (e) {}
+            } else {
+                triggerTestMobileNotification();
+            }
+        }
+
+        function updatePermissionBadge() {
+            const t = i18n[appState.lang];
+            const badge = document.getElementById('pushPermBadge');
+            const granted = ('Notification' in window && Notification.permission === 'granted');
+            if (granted) {
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                badge.textContent = t.permGranted;
+            } else {
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                badge.textContent = t.permNeeded;
+            }
+        }
+
+        function sendWhatsAppStyleAlert(title, bodyText, projectId = appState.selectedProjectId, urgent = true) {
+            const timeStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            const t = i18n[appState.lang];
+            playWhatsAppChime();
+            triggerMobileVibration();
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try { new Notification(title, { body: bodyText, tag: 'agriguard-alert', renotify: true }); } catch (e) {}
+            }
+            const toast = document.getElementById('waPushToast');
+            document.getElementById('waToastTitle').textContent = title;
+            document.getElementById('waToastBody').textContent = bodyText;
+            document.getElementById('waToastTime').textContent = timeStr;
+            document.getElementById('waToastActionText').textContent = t.waToastAction;
+            toast.dataset.projectId = projectId;
+            toast.classList.remove('hidden', 'wa-toast-active');
+            void toast.offsetWidth;
+            toast.classList.add('wa-toast-active');
+            if (appState.toastTimeout) clearTimeout(appState.toastTimeout);
+            appState.toastTimeout = setTimeout(() => hideWaToast(), 7000);
+            appState.notifications.unshift({ id: Date.now(), title, body: bodyText, time: timeStr, projectId, urgent });
+            appState.unreadCount++;
+            renderNotificationDrawer();
+        }
+
+        function hideWaToast() { document.getElementById('waPushToast').classList.add('hidden'); }
+        function handleToastClick() {
+            const pid = document.getElementById('waPushToast').dataset.projectId;
+            if (pid) selectProject(pid);
+            hideWaToast();
+            document.getElementById('lblGateTitleText').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function toggleNotifDrawer() {
+            const drawer = document.getElementById('notifDrawer');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                appState.unreadCount = 0;
+                renderNotificationDrawer();
+            } else {
+                drawer.classList.add('hidden');
+            }
+        }
+
+        function clearNotifications() {
+            appState.notifications = [];
+            appState.unreadCount = 0;
+            renderNotificationDrawer();
+        }
+
+        function renderNotificationDrawer() {
+            const badge = document.getElementById('unreadBadge');
+            const list = document.getElementById('notifDrawerList');
+            if (appState.unreadCount > 0) {
+                badge.classList.remove('hidden');
+                badge.textContent = appState.unreadCount;
+            } else {
+                badge.classList.add('hidden');
+            }
+            list.innerHTML = '';
+            if (appState.notifications.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No notifications yet.</p>`;
+                return;
+            }
+            appState.notifications.forEach(n => {
+                const bubble = document.createElement('div');
+                bubble.className = 'bg-white rounded-xl p-3 shadow-sm border border-emerald-100 cursor-pointer hover:bg-emerald-50/50 transition';
+                bubble.onclick = () => {
+                    selectProject(n.projectId);
+                    document.getElementById('notifDrawer').classList.add('hidden');
+                };
+                bubble.innerHTML = `
+                    <div class="flex items-center justify-between text-[11px] font-bold text-emerald-700 mb-1">
+                        <span>AgriGuard SL</span>
+                        <span class="text-slate-400 font-normal">${n.time}</span>
+                    </div>
+                    <div class="text-xs font-extrabold text-slate-900">${n.title}</div>
+                    <p class="text-xs text-slate-600 mt-0.5 leading-snug">${n.body}</p>
+                `;
+                list.appendChild(bubble);
+            });
+        }
+
+        function triggerTestMobileNotification() {
+            const proj = getActiveProject();
+            const t = i18n[appState.lang];
+            const flowLpm = (8.0 + proj.waterLevel * 0.25).toFixed(1);
+            const msg = `${proj.names[appState.lang]} — Water: ${proj.waterLevel}% (${flowLpm} L/min) | Gate A: ${proj.gateA} | Gate B: ${proj.gateB}`;
+            sendWhatsAppStyleAlert(t.waTestTitle, msg, proj.id, false);
+        }
+
+        function renderProjectSelector() {
+            const grid = document.getElementById('projectSelectorGrid');
+            grid.innerHTML = '';
+            projectsData.forEach(proj => {
+                const isSelected = proj.id === appState.selectedProjectId;
+                const isDiverting = proj.gateB === 'OPEN';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectProject(proj.id);
+                btn.className = isSelected
+                    ? 'text-left p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/80 shadow-sm transition cursor-pointer'
+                    : 'text-left p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-emerald-300 transition cursor-pointer';
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md ${isSelected ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'}">${proj.nodeCode}</span>
+                        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${isDiverting ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${proj.waterLevel}% &bull; ${isDiverting ? 'Bypass ON' : 'Field ON'}</span>
+                    </div>
+                    <div class="text-sm font-extrabold text-slate-900 leading-snug">${proj.names[appState.lang]}</div>
+                    <div class="text-[11px] text-slate-500 mt-1 truncate">${proj.sectors[appState.lang]}</div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectProject(projectId) {
+            appState.selectedProjectId = projectId;
+            renderProjectSelector();
+            syncDashboardToSelectedProject(true);
+        }
+
+        function syncDashboardToSelectedProject(updateSlider = true) {
+            const proj = getActiveProject();
+            const t = i18n[appState.lang];
+            document.getElementById('activeProjectSectorTag').textContent = proj.sectors[appState.lang];
+            document.getElementById('activeProjectTitle').textContent = proj.names[appState.lang];
+            document.getElementById('activeProjectCoordsSub').textContent = `GPS: ${proj.lat.toFixed(4)}° N, ${proj.lng.toFixed(4)}° E • Node ID: ${proj.nodeCode} • Arduino Nano + HC-06`;
+            document.getElementById('hwModeTag').textContent = 'Nano Mode: ' + proj.controlMode;
+
+            const flowLpm = (8.0 + proj.waterLevel * 0.25).toFixed(1);
+            const bar = (0.65 + proj.waterLevel * 0.015).toFixed(2);
+            const vel = (0.50 + proj.waterLevel * 0.022).toFixed(1);
+
+            if (updateSlider) {
+                document.getElementById('waterSlider').value = proj.waterLevel;
+            }
+            document.getElementById('waterPctText').textContent = `${proj.waterLevel}%`;
+            document.getElementById('flowRateText').textContent = flowLpm;
+            document.getElementById('pressureText').textContent = `${bar} Bar`;
+            document.getElementById('velocityText').textContent = `${vel} m/s`;
+
+            const fillBar = document.getElementById('waterFillBar');
+            const pctText = document.getElementById('waterPctText');
+            const waterCard = document.getElementById('waterCard');
+            const statusCard = document.getElementById('statusCard');
+            const statusTitle = document.getElementById('canalStatusTitle');
+            const statusDesc = document.getElementById('canalStatusDesc');
+            const statusIcon = document.getElementById('canalStatusIconBox');
+            const flowBadge = document.getElementById('flowBadge');
+
+            fillBar.style.height = `${proj.waterLevel}%`;
+
+            if (proj.gateB === 'OPEN' || proj.waterLevel >= 75) {
+                fillBar.className = 'water-level-fill w-full bg-gradient-to-t from-red-600 to-rose-400 relative z-10';
+                pctText.className = 'text-4xl font-extrabold text-red-600';
+                waterCard.classList.add('border-red-400', 'urgent-pulse');
+                statusCard.classList.add('border-red-400');
+                statusTitle.className = 'text-xl sm:text-2xl font-extrabold text-red-600 mt-1';
+                statusTitle.textContent = t.statusDanger;
+                statusDesc.textContent = t.statusDangerDesc;
+                statusIcon.className = 'p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-600';
+                flowBadge.className = 'px-2.5 py-1 rounded-full font-extrabold bg-red-50 text-red-700 border border-red-200';
+                flowBadge.textContent = t.flowHigh;
+            } else if (proj.waterLevel >= 60) {
+                fillBar.className = 'water-level-fill w-full bg-gradient-to-t from-amber-500 to-amber-300 relative z-10';
+                pctText.className = 'text-4xl font-extrabold text-amber-600';
+                waterCard.classList.remove('border-red-400', 'urgent-pulse');
+                statusCard.classList.remove('border-red-400');
+                statusTitle.className = 'text-xl sm:text-2xl font-extrabold text-amber-600 mt-1';
+                statusTitle.textContent = t.statusWarn;
+                statusDesc.textContent = t.statusWarnDesc;
+                statusIcon.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-600';
+                flowBadge.className = 'px-2.5 py-1 rounded-full font-extrabold bg-amber-50 text-amber-700 border border-amber-200';
+                flowBadge.textContent = t.flowNormal;
+            } else {
+                fillBar.className = 'water-level-fill w-full bg-gradient-to-t from-sky-600 to-sky-400 relative z-10';
+                pctText.className = 'text-4xl font-extrabold text-sky-600';
+                waterCard.classList.remove('border-red-400', 'urgent-pulse');
+                statusCard.classList.remove('border-red-400');
+                statusTitle.className = 'text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1';
+                statusTitle.textContent = t.statusNormal;
+                statusDesc.textContent = t.statusNormalDesc;
+                statusIcon.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700';
+                flowBadge.className = 'px-2.5 py-1 rounded-full font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                flowBadge.textContent = t.flowNormal;
+            }
+
+            const gateAPill = document.getElementById('gateASummaryPill');
+            const gateBPill = document.getElementById('gateBSummaryPill');
+            gateAPill.textContent = `Gate A (Field): ${proj.gateA}`;
+            gateAPill.className = proj.gateA === 'OPEN'
+                ? 'px-2.5 py-1 rounded-full font-extrabold bg-emerald-600 text-white'
+                : 'px-2.5 py-1 rounded-full font-extrabold bg-red-600 text-white';
+
+            gateBPill.textContent = `Gate B (Bypass): ${proj.gateB}`;
+            gateBPill.className = proj.gateB === 'OPEN'
+                ? 'px-2.5 py-1 rounded-full font-extrabold bg-sky-600 text-white'
+                : 'px-2.5 py-1 rounded-full font-extrabold bg-slate-700 text-white';
+
+            const svgWaterField = document.getElementById('svgWaterToField');
+            const svgWaterDrain = document.getElementById('svgWaterToDrain');
+            const svgGateAPlate = document.getElementById('svgGateAPlate');
+            const svgGateBPlate = document.getElementById('svgGateBPlate');
+            const svgGateATag = document.getElementById('svgGateATag');
+            const svgGateBTag = document.getElementById('svgGateBTag');
+            const diversionBadge = document.getElementById('diversionFlowBadge');
+
+            if (proj.gateA === 'OPEN') {
+                svgWaterField.setAttribute('opacity', '1');
+                svgGateAPlate.setAttribute('y', '32');
+                svgGateAPlate.setAttribute('height', '32');
+                svgGateAPlate.setAttribute('fill', '#10b981');
+                svgGateATag.textContent = 'GATE A: OPEN';
+                svgGateATag.setAttribute('fill', '#6ee7b7');
+            } else {
+                svgWaterField.setAttribute('opacity', '0.12');
+                svgGateAPlate.setAttribute('y', '66');
+                svgGateAPlate.setAttribute('height', '58');
+                svgGateAPlate.setAttribute('fill', '#ef4444');
+                svgGateATag.textContent = 'GATE A: CLOSED';
+                svgGateATag.setAttribute('fill', '#fca5a5');
+            }
+
+            if (proj.gateB === 'OPEN') {
+                svgWaterDrain.setAttribute('opacity', '1');
+                svgGateBPlate.setAttribute('x', '344');
+                svgGateBPlate.setAttribute('width', '22');
+                svgGateBPlate.setAttribute('fill', '#10b981');
+                svgGateBTag.textContent = 'GATE B: OPEN';
+                svgGateBTag.setAttribute('fill', '#6ee7b7');
+                diversionBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
+                diversionBadge.textContent = t.diversionFloodBadge;
+            } else {
+                svgWaterDrain.setAttribute('opacity', '0.12');
+                svgGateBPlate.setAttribute('x', '282');
+                svgGateBPlate.setAttribute('width', '56');
+                svgGateBPlate.setAttribute('fill', '#ef4444');
+                svgGateBTag.textContent = 'GATE B: CLOSED';
+                svgGateBTag.setAttribute('fill', '#fca5a5');
+                diversionBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                diversionBadge.textContent = t.diversionNormalBadge;
+            }
+
+            const btnAuto = document.getElementById('btnModeAuto');
+            const btnMan = document.getElementById('btnModeManual');
+            const modeBanner = document.getElementById('modeBanner');
+            const btnIrrigate = document.getElementById('btnIrrigateMode');
+            const btnDivert = document.getElementById('btnDivertMode');
+
+            if (proj.controlMode === 'AUTO') {
+                btnAuto.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-700 text-white shadow-sm';
+                btnMan.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-600 hover:text-slate-900';
+                modeBanner.className = 'mt-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-start gap-3';
+                document.getElementById('modeBannerText').innerHTML = t.modeAutoDesc;
+                btnIrrigate.disabled = true;
+                btnDivert.disabled = true;
+                btnIrrigate.className = 'py-3.5 px-4 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed';
+                btnDivert.className = 'py-3.5 px-4 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed';
+            } else {
+                btnMan.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-700 text-white shadow-sm';
+                btnAuto.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-600 hover:text-slate-900';
+                modeBanner.className = 'mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-3';
+                document.getElementById('modeBannerText').innerHTML = t.modeManualDesc;
+                btnIrrigate.disabled = false;
+                btnDivert.disabled = false;
+                btnIrrigate.className = 'py-3.5 px-4 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-emerald-700 hover:bg-emerald-600 text-white shadow-md active:scale-95 cursor-pointer';
+                btnDivert.className = 'py-3.5 px-4 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-sky-700 hover:bg-sky-600 text-white shadow-md active:scale-95 cursor-pointer';
+            }
+
+            document.getElementById('camNodeLabel').textContent = `ESP32-CAM • ${proj.nodeCode}`;
+            document.getElementById('gpsLocationSubtitle').textContent = proj.sectors[appState.lang];
+            document.getElementById('lblSolarTag').textContent = `Solar: ${proj.solar}%`;
+            document.getElementById('gpsCoordsBadge').textContent = `${proj.lat.toFixed(4)}° N, ${proj.lng.toFixed(4)}° E`;
+            document.getElementById('mapCardTitle').textContent = proj.names[appState.lang];
+            document.getElementById('gpsMapIframe').src = `https://www.openstreetmap.org/export/embed.html?bbox=${proj.bbox}&layer=mapnik&marker=${proj.lat}%2C${proj.lng}`;
+        }
+
+        function updateSelectedProjectWater(newVal) {
+            const proj = getActiveProject();
+            const t = i18n[appState.lang];
+            const prevLevel = proj.waterLevel;
+            proj.waterLevel = parseInt(newVal, 10);
+
+            if (proj.waterLevel >= 75 && prevLevel < 75) {
+                const flowLpm = (8.0 + proj.waterLevel * 0.25).toFixed(1);
+                captureCamSnapshot(true);
+                if (proj.controlMode === 'AUTO') {
+                    proj.gateA = 'CLOSED';
+                    proj.gateB = 'OPEN';
+                    sendWhatsAppStyleAlert(
+                        t.waFloodTitle,
+                        `${proj.names[appState.lang]} — Water: ${proj.waterLevel}% (${flowLpm} L/min). Gate A CLOSED & Gate B (Bypass) OPENED!`,
+                        proj.id,
+                        true
+                    );
+                } else {
+                    sendWhatsAppStyleAlert(
+                        t.waFloodTitle,
+                        `${proj.names[appState.lang]} — Water: ${proj.waterLevel}% (${flowLpm} L/min). Tap to divert water to spillway!`,
+                        proj.id,
+                        true
+                    );
+                }
+            }
+
+            if (proj.waterLevel < 60 && prevLevel >= 60) {
+                if (proj.controlMode === 'AUTO' && proj.gateA === 'CLOSED') {
+                    proj.gateA = 'OPEN';
+                    proj.gateB = 'CLOSED';
+                    sendWhatsAppStyleAlert(
+                        t.waIrrigateTitle,
+                        `${proj.names[appState.lang]} — Water safe at ${proj.waterLevel}%. Gate A OPENED & Gate B CLOSED.`,
+                        proj.id,
+                        false
+                    );
+                }
+            }
+
+            renderProjectSelector();
+            syncDashboardToSelectedProject(false);
+        }
+
+        async function setProjectControlMode(mode) {
+            const proj = getActiveProject();
+            proj.controlMode = mode;
+            await sendBluetoothCommand(mode);
+            if (mode === 'AUTO') {
+                if (proj.waterLevel >= 75) {
+                    proj.gateA = 'CLOSED';
+                    proj.gateB = 'OPEN';
+                } else if (proj.waterLevel < 60) {
+                    proj.gateA = 'OPEN';
+                    proj.gateB = 'CLOSED';
+                }
+            }
+            renderProjectSelector();
+            syncDashboardToSelectedProject(true);
+        }
+
+        async function manualSetGates(targetGateA, targetGateB) {
+            const proj = getActiveProject();
+            const t = i18n[appState.lang];
+            if (proj.controlMode !== 'MANUAL') return;
+            proj.gateA = targetGateA;
+            proj.gateB = targetGateB;
+            await sendBluetoothCommand(targetGateB === 'OPEN' ? 'FLOOD_DIVERT' : 'IRRIGATE');
+            sendWhatsAppStyleAlert(
+                targetGateB === 'OPEN' ? t.waDivertTitle : t.waIrrigateTitle,
+                `${proj.names[appState.lang]} — Gate A (Field): ${targetGateA} | Gate B (Bypass): ${targetGateB}`,
+                proj.id,
+                false
+            );
+            renderProjectSelector();
+            syncDashboardToSelectedProject(true);
+        }
+
+        function simulateFloodDemo() {
+            if (appState.simInterval) clearInterval(appState.simInterval);
+            const proj = getActiveProject();
+            proj.controlMode = 'AUTO';
+            proj.gateA = 'OPEN';
+            proj.gateB = 'CLOSED';
+            let lvl = 48;
+            document.getElementById('waterSlider').value = lvl;
+            updateSelectedProjectWater(lvl);
+            appState.simInterval = setInterval(() => {
+                lvl += 9;
+                if (lvl >= 85) {
+                    lvl = 85;
+                    document.getElementById('waterSlider').value = lvl;
+                    updateSelectedProjectWater(lvl);
+                    clearInterval(appState.simInterval);
+                    appState.simInterval = null;
+                } else {
+                    document.getElementById('waterSlider').value = lvl;
+                    updateSelectedProjectWater(lvl);
+                }
+            }, 550);
+        }
+
+        let waveShift = 0;
+        function animateCamCanvas() {
+            const canvas = document.getElementById('camCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const proj = getActiveProject();
+            const ir = appState.irMode;
+            ctx.fillStyle = ir ? '#041c12' : '#1e3a5f';
+            ctx.fillRect(0, 0, w, h * 0.46);
+            ctx.fillStyle = ir ? '#0a3824' : '#15803d';
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.46);
+            ctx.quadraticCurveTo(w * 0.5, h * 0.38, w, h * 0.45);
+            ctx.lineTo(w, h * 0.62);
+            ctx.lineTo(0, h * 0.62);
+            ctx.fill();
+            ctx.fillStyle = ir ? '#132a1e' : '#334155';
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.54);
+            ctx.lineTo(w * 0.28, h * 0.54);
+            ctx.lineTo(w * 0.12, h);
+            ctx.lineTo(0, h);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(w, h * 0.54);
+            ctx.lineTo(w * 0.72, h * 0.54);
+            ctx.lineTo(w * 0.88, h);
+            ctx.lineTo(w, h);
+            ctx.fill();
+            const topY = h * (0.72 - (proj.waterLevel / 100) * 0.21);
+            ctx.fillStyle = ir ? '#10b981' : (proj.waterLevel >= 75 ? '#dc2626' : '#0284c7');
+            ctx.beginPath();
+            ctx.moveTo(w * 0.28, topY);
+            ctx.lineTo(w * 0.72, topY);
+            ctx.lineTo(w * 0.88, h);
+            ctx.lineTo(w * 0.12, h);
+            ctx.fill();
+            waveShift = (waveShift + (proj.waterLevel >= 75 ? 3.2 : 1.3)) % 36;
+            ctx.strokeStyle = ir ? 'rgba(167, 243, 208, 0.5)' : 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 4; i++) {
+                const y = topY + 14 + i * 24 + (waveShift * 0.35);
+                if (y < h - 8) {
+                    ctx.beginPath();
+                    ctx.moveTo(w * 0.25 - i * 10, y);
+                    ctx.lineTo(w * 0.75 + i * 10, y);
+                    ctx.stroke();
+                }
+            }
+            requestAnimationFrame(animateCamCanvas);
+        }
+
+        function toggleNightMode() {
+            appState.irMode = !appState.irMode;
+            const t = i18n[appState.lang];
+            document.getElementById('lblIrBtn').textContent = appState.irMode ? t.irOn : t.irOff;
+        }
+
+        function captureCamSnapshot(isAlert = false) {
+            const canvas = document.getElementById('camCanvas');
+            const gallery = document.getElementById('snapGallery');
+            const proj = getActiveProject();
+            const timeStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            const item = document.createElement('div');
+            item.className = `rounded-xl border ${isAlert ? 'border-red-400 bg-red-50' : 'border-slate-200 bg-slate-50'} p-1.5 text-[10px]`;
+            const thumb = document.createElement('canvas');
+            thumb.width = 160;
+            thumb.height = 90;
+            thumb.className = 'w-full h-12 rounded-lg object-cover mb-1';
+            thumb.getContext('2d').drawImage(canvas, 0, 0, 160, 90);
+            const cap = document.createElement('span');
+            cap.className = 'font-bold text-slate-700 block truncate';
+            cap.textContent = `${proj.nodeCode} • ${proj.waterLevel}% (${timeStr})`;
+            item.appendChild(thumb);
+            item.appendChild(cap);
+            gallery.prepend(item);
+            if (gallery.children.length > 3) gallery.removeChild(gallery.lastChild);
+            appState.snapshotCount++;
+            document.getElementById('snapCounter').textContent = appState.snapshotCount;
+        }
+
+        setInterval(() => {
+            document.getElementById('camClock').textContent = new Date().toLocaleTimeString('en-GB');
+        }, 1000);
+
+        function setLanguage(lang) {
+            appState.lang = lang;
+            document.documentElement.lang = lang;
+            ['ta', 'si', 'en'].forEach(code => {
+                const btn = document.getElementById(`langBtn-${code}`);
+                btn.className = code === lang
+                    ? 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-slate-950 shadow'
+                    : 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-emerald-100 hover:text-white';
+            });
+            const t = i18n[lang];
+            document.getElementById('brandSubtitle').textContent = t.brandSubtitle;
+            document.getElementById('drawerTitle').textContent = t.drawerTitle;
+            document.getElementById('drawerClearBtn').textContent = t.drawerClearBtn;
+            document.getElementById('pushBannerTitle').textContent = t.pushBannerTitle;
+            document.getElementById('pushBannerDesc').textContent = t.pushBannerDesc;
+            document.getElementById('lblEnablePushBtn').textContent = t.lblEnablePushBtn;
+            document.getElementById('lblTestPushBtn').textContent = t.lblTestPushBtn;
+            document.getElementById('lblSelectProject').textContent = t.lblSelectProject;
+            document.getElementById('lblSingleViewHint').textContent = t.lblSingleViewHint;
+            document.getElementById('lblSimulateFlood').textContent = t.lblSimulateFlood;
+            document.getElementById('lblWaterLevel').textContent = t.lblWaterLevel;
+            document.getElementById('lblDangerThreshold').textContent = t.lblDangerThreshold;
+            document.getElementById('lblSliderHint').textContent = t.lblSliderHint;
+            document.getElementById('lblFlowSpeed').textContent = t.lblFlowSpeed;
+            document.getElementById('lblPressure').textContent = t.lblPressure;
+            document.getElementById('lblVelocity').textContent = t.lblVelocity;
+            document.getElementById('lblStreamTag').textContent = t.lblStreamTag;
+            document.getElementById('lblCanalCondition').textContent = t.lblCanalCondition;
+            document.getElementById('lblGateTitleText').textContent = t.lblGateTitle;
+            document.getElementById('lblGateSub').textContent = t.lblGateSub;
+            document.getElementById('btnModeAuto').textContent = t.btnModeAuto;
+            document.getElementById('btnModeManual').textContent = t.btnModeManual;
+            document.getElementById('lblVisualGateHeader').textContent = t.lblVisualGateHeader;
+            document.getElementById('svgMainCanalLabel').textContent = t.svgMainCanalLabel;
+            document.getElementById('svgFieldLabel').textContent = t.svgFieldLabel;
+            document.getElementById('svgDrainLabel').textContent = t.svgDrainLabel;
+            document.getElementById('lblBtnIrrigate').textContent = t.lblBtnIrrigate;
+            document.getElementById('lblBtnDivert').textContent = t.lblBtnDivert;
+            document.getElementById('lblCamHeaderText').textContent = t.lblCamHeader;
+            document.getElementById('lblIrBtn').textContent = appState.irMode ? t.irOn : t.irOff;
+            document.getElementById('lblSnapBtn').textContent = t.lblSnapBtn;
+            document.getElementById('lblSnapshotsTitle').textContent = t.lblSnapshotsTitle;
+            document.getElementById('lblGpsHeaderText').textContent = t.lblGpsHeader;
+            document.getElementById('lblSubBadge').textContent = t.lblSubBadge;
+            document.getElementById('lblSubTitle').textContent = t.lblSubTitle;
+            document.getElementById('lblSubDesc').textContent = t.lblSubDesc;
+            document.getElementById('planFreeName').textContent = t.planFreeName;
+            document.getElementById('planProName').textContent = t.planProName;
+            document.getElementById('btnPlanFree').textContent = t.btnPlanFree;
+            document.getElementById('btnPlanPro').textContent = t.btnPlanPro;
+            updatePermissionBadge();
+            renderProjectSelector();
+            syncDashboardToSelectedProject(true);
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function selectSubscriptionPlan(planName) {
+            const t = i18n[appState.lang];
+            sendWhatsAppStyleAlert(`👑 ${planName}`, t.proSelectedToast, appState.selectedProjectId, false);
+        }
+
+        window.addEventListener('DOMContentLoaded', function () {
+            animateCamCanvas();
+            setTimeout(() => captureCamSnapshot(false), 120);
+            setLanguage('ta');
+            appState.notifications.push({
+                id: 1,
+                title: '✅ AgriGuard SL Bluetooth Ready',
+                body: 'மேலே உள்ள "HC-06 இணை" பட்டனை அழுத்தி உங்கள் Arduino Nano போர்டை இணைக்கவும் (அல்லது Demo slider/Simulate Flood சோதிக்கவும்).',
+                time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+                projectId: 'proj1',
+                urgent: false
+            });
+            appState.unreadCount = 1;
+            renderNotificationDrawer();
+        });
+    </script>
+</body>
+</html>
